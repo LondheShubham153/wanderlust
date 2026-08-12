@@ -1,24 +1,25 @@
-import dotenv from 'dotenv';
 import mongoose from 'mongoose';
-dotenv.config();
-export default function connectDB() {
-  const url = process.env.MONGODB_URI;
+import { MONGODB_URI } from './utils.js';
 
+export default async function connectDB() {
   try {
-    mongoose.connect(url);
+    // Await ensures proper error handling
+    await mongoose.connect(MONGODB_URI, {
+      useNewUrlParser: true,
+      useUnifiedTopology: true,
+    });
+
+    console.log(`✅ Database connected: ${MONGODB_URI}`);
+
+    const dbConnection = mongoose.connection;
+
+    dbConnection.on('error', (err) => {
+      console.error(`❌ Connection error: ${err.message}`);
+    });
+
+    return dbConnection; // return the connection so callers can use it
   } catch (err) {
-    console.error(err.message);
-    process.exit(1);
+    console.error(`❌ Failed to connect: ${err.message}`);
+    process.exit(1); // exit only if connection fails
   }
-
-  const dbConnection = mongoose.connection;
-
-  dbConnection.once('open', () => {
-    console.log(`Database connected: ${url}`);
-  });
-
-  dbConnection.on('error', (err) => {
-    console.error(`connection error: ${err}`);
-  });
-  return;
 }
